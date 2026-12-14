@@ -1,7 +1,7 @@
-import { CONFIG } from '../config.js?v=12';
-import { api } from '../api.js?v=12';
-import { prepararCampos, mostrarErrorFormulario, limitarTabla, esBus, formatDateES, formatNumber, openModal, showToast, escapeHtml } from '../utils.js?v=12';
-import { renderSolicitudes, fechaHora } from './solicitudes.js?v=12';
+import { CONFIG } from '../config.js?v=13';
+import { api } from '../api.js?v=13';
+import { prepararCampos, mostrarErrorFormulario, limitarTabla, esBus, formatDateES, formatNumber, openModal, showToast, escapeHtml } from '../utils.js?v=13';
+import { renderSolicitudes, fechaHora } from './solicitudes.js?v=13';
 
 function mostrarComparacion({ buses, fecha, pasajeros, fuente_cierre }, parametros, elegir) {
   const resumen = [formatDateES(fecha)];

@@ -1,8 +1,8 @@
-import { falloCampo, campoRegistro, errorKilometraje, validarRegistro, confirmarPeriodo } from '../validaciones.js?v=12';
-import { CONFIG } from '../config.js?v=12';
-import { api } from '../api.js?v=12';
-import { campoArea, altaArea, prepararArea } from './areas.js?v=12';
-import { mostrarErrorFormulario, errorCampo, mesActual, opcionesPeriodo, limitarTabla, formatDateES, formatNumber, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=12';
+import { falloCampo, campoRegistro, errorKilometraje, validarRegistro, confirmarPeriodo } from '../validaciones.js?v=13';
+import { CONFIG } from '../config.js?v=13';
+import { api } from '../api.js?v=13';
+import { campoArea, altaArea, prepararArea } from './areas.js?v=13';
+import { mostrarErrorFormulario, errorCampo, mesActual, opcionesPeriodo, limitarTabla, formatDateES, formatNumber, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=13';
 
 export async function renderCombustible(container, searchQuery = '', param, { filtros = {} } = {}) {
   const [abasts, unidades, conductores, areasData] = await Promise.all([

@@ -1,6 +1,6 @@
-import { falloCampo } from '../validaciones.js?v=12';
-import { api } from '../api.js?v=12';
-import { mostrarErrorFormulario, limitarTabla, esBus, openModal, showToast, escapeHtml } from '../utils.js?v=12';
+import { falloCampo } from '../validaciones.js?v=13';
+import { api } from '../api.js?v=13';
+import { mostrarErrorFormulario, limitarTabla, esBus, openModal, showToast, escapeHtml } from '../utils.js?v=13';
 
 export async function renderConductores(container, searchQuery = '') {
   const [conductores, unidades] = await Promise.all([api.getConductores(), api.getUnidades(true)]);

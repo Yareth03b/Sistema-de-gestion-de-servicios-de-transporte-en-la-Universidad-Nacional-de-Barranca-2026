@@ -1,9 +1,9 @@
-import { CONFIG } from '../config.js?v=12';
-import { getSession } from './auth.js?v=12';
-import { api } from '../api.js?v=12';
-import { tablaDatos, formatHora, formatNumber, esBus, formatDateES, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=12';
+import { CONFIG } from '../config.js?v=13';
+import { getSession } from './auth.js?v=13';
+import { api } from '../api.js?v=13';
+import { tablaDatos, formatHora, formatNumber, esBus, formatDateES, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=13';
 
-import { abrirSalida, proximosPorKilometraje } from './mantenimiento.js?v=12';
+import { abrirSalida, proximosPorKilometraje } from './mantenimiento.js?v=13';
 
 function vencimiento(doc) {
   if (!doc || doc.dias_para_vencer == null) return 'Sin vencimiento registrado';
