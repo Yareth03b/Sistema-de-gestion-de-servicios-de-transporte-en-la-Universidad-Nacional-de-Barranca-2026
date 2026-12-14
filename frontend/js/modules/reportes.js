@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=13';
-import { mesActual, tablaDatos, limitarTabla, exportarCsv, formatNumber, formatSpaceInt, escapeHtml } from '../utils.js?v=13';
-import { renderCierre } from './cierre.js?v=13';
+import { api } from '../api.js?v=14';
+import { mesActual, tablaDatos, limitarTabla, exportarCsv, formatNumber, formatSpaceInt, escapeHtml } from '../utils.js?v=14';
+import { renderCierre } from './cierre.js?v=14';
 
 export async function renderReportes(container, searchQuery, param, { filtros = {}, estado } = {}) {
   container.innerHTML = `<div class="tabs-bar">

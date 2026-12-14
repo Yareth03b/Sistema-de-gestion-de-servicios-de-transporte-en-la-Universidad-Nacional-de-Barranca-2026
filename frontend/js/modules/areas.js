@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=13';
-import { escapeHtml, openModal, showToast } from '../utils.js?v=13';
+import { api } from '../api.js?v=14';
+import { escapeHtml, openModal, showToast } from '../utils.js?v=14';
 
 export function campoArea(obligatorio = false) {
   return `<div class="field-group campo-area">

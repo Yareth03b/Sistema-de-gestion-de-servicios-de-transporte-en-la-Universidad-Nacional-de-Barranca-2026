@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=13';
-import { CONFIG } from '../config.js?v=13';
-import { formatDateES, formatSpaceInt, formatNumber, tablaDatos, exportarCsv, openModal, showToast } from '../utils.js?v=13';
+import { api } from '../api.js?v=14';
+import { CONFIG } from '../config.js?v=14';
+import { formatDateES, formatSpaceInt, formatNumber, tablaDatos, exportarCsv, openModal, showToast } from '../utils.js?v=14';
 
 export const trimestres = ['I', 'II', 'III', 'IV'];
 

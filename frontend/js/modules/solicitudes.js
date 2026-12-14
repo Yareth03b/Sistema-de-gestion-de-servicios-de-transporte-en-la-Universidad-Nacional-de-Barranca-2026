@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=13';
-import { campoArea, altaArea, prepararArea } from './areas.js?v=13';
-import { escapeHtml, formatDateES, formatHora, limitarTabla, mostrarErrorFormulario, openModal, showToast } from '../utils.js?v=13';
+import { api } from '../api.js?v=14';
+import { campoArea, altaArea, prepararArea } from './areas.js?v=14';
+import { escapeHtml, formatDateES, formatHora, limitarTabla, mostrarErrorFormulario, openModal, showToast } from '../utils.js?v=14';
 
 const coloresEstado = { Pendiente: 'urgent', Estimada: 'info', Aprobada: 'success', Rechazada: 'danger' };
 

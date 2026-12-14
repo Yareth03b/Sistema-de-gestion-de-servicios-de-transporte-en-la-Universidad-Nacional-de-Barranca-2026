@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=13';
-import { mesActual, tablaDatos, mostrarErrorFormulario, limitarTabla, formatNumber, openModal, showToast, escapeHtml } from '../utils.js?v=13';
+import { api } from '../api.js?v=14';
+import { mesActual, tablaDatos, mostrarErrorFormulario, limitarTabla, formatNumber, openModal, showToast, escapeHtml } from '../utils.js?v=14';
 
 export async function renderConciliacion(container, searchQuery, param, { filtros = {} } = {}) {
   const reportes = await api.getConciliacion();
