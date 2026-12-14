@@ -55,12 +55,20 @@ if (app.Environment.IsDevelopment())
 // Sirve /fotos/<archivo>. La carpeta nace en tiempo de ejecución (no está en el repo) y se registra de forma
 // explícita: si wwwroot no existía al arrancar, UseStaticFiles() a secas no serviría nada aunque se cree después.
 var carpetaFotos = TransporteUnab.Api.Controllers.MantenimientoController.CarpetaFotos(app.Environment);
-Directory.CreateDirectory(carpetaFotos);
-app.UseStaticFiles(new StaticFileOptions
+// Si no hay permiso de escritura, el arranque NO debe fallar: solo se pierden las fotos, no el resto del sistema.
+try
 {
-    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(carpetaFotos),
-    RequestPath = "/fotos"
-});
+    Directory.CreateDirectory(carpetaFotos);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(carpetaFotos),
+        RequestPath = "/fotos"
+    });
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "No se pudo preparar la carpeta de fotos '{Carpeta}'; las fotos de mantenimiento no se servirán hasta reiniciar con permisos.", carpetaFotos);
+}
 app.UseCors("FrontendPolicy");
 app.UseAuthorization();
 app.MapControllers();

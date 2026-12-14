@@ -258,9 +258,17 @@ public class MantenimientoController : ControllerBase
         // El nombre que manda el navegador se ignora: se genera uno propio.
         var nombre = $"mant-{id}-{DateTime.UtcNow.Ticks}{ext}";
         var carpeta = CarpetaFotos(_env);
-        Directory.CreateDirectory(carpeta);
-        await using (var destino = System.IO.File.Create(Path.Combine(carpeta, nombre)))
+        try
+        {
+            Directory.CreateDirectory(carpeta);
+            await using var destino = System.IO.File.Create(Path.Combine(carpeta, nombre));
             await archivo.CopyToAsync(destino);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            // Informa el motivo real (p. ej. el AppPool sin permiso de escritura) en vez de un 500 mudo.
+            throw new ReglaException($"No se pudo guardar la imagen en '{carpeta}': {ex.GetType().Name}: {ex.Message}");
+        }
 
         BorrarFotoPropia(m.foto);
         m.foto = PrefijoFotos + nombre;
