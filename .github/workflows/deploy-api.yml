@@ -59,6 +59,7 @@ jobs:
           local-dir: ./publish/
           server-dir: /wwwroot/
           dangerous-clean-slate: false
+          exclude: ['**/fotos/**']
 
       - name: Reactivar IIS (eliminar app_offline.htm)
         if: always()
