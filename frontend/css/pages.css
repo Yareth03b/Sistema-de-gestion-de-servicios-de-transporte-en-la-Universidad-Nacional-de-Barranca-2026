@@ -250,7 +250,8 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.solicitud-resumen {
+.solicitud-resumen,
+.detalle-resumen {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: var(--space-3);
@@ -261,13 +262,41 @@
   overflow-wrap: anywhere;
 }
 
-.solicitud-resumen dt {
+.solicitud-resumen dt,
+.detalle-resumen dt {
   color: var(--text-secondary);
   font-size: 12px;
 }
 
-.solicitud-resumen dd {
+.solicitud-resumen dd,
+.detalle-resumen dd {
   margin: 0;
+}
+
+/* Detalle del mantenimiento (doble clic en una fila de la tabla) */
+.data-table tbody tr.fila-detalle {
+  cursor: pointer;
+}
+
+.detalle-bloque {
+  margin-bottom: var(--space-5);
+}
+
+.detalle-texto {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-4);
+  background: var(--bg-table-head);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.detalle-foto {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin-top: var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
 
 /* 02 Dashboard */

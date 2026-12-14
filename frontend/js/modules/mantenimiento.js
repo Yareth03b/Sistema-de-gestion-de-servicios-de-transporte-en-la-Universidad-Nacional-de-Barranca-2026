@@ -1,6 +1,6 @@
-import { CONFIG } from '../config.js?v=13';
-import { api } from '../api.js?v=13';
-import { tablaDatos, mostrarErrorFormulario, esBus, formatDateES, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=13';
+import { CONFIG } from '../config.js?v=14';
+import { api } from '../api.js?v=14';
+import { tablaDatos, mostrarErrorFormulario, esBus, formatDateES, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=14';
 
 // Avisa antes de enviar. La API vuelve a validar: es ella la que decide.
 export function validarFoto(archivo) {
@@ -17,6 +17,91 @@ export function urlFoto(foto) {
   if (!foto) return null;
   if (/^https?:\/\//i.test(foto)) return foto;
   return foto.startsWith('/') ? CONFIG.API_ORIGIN + foto : null;
+}
+
+// Ficha de un mantenimiento: se abre con doble clic en su fila. Muestra los datos y la foto,
+// y deja cambiarla o quitarla. Los campos no se editan: la API todavía no tiene cómo hacerlo.
+export function abrirDetalle(m, container) {
+  const url = urlFoto(m.foto);
+  const dato = (titulo, valor) => `<div><dt>${titulo}</dt><dd>${valor}</dd></div>`;
+  openModal({
+    title: 'Mantenimiento · ' + m.placa,
+    bodyHtml: `
+      <dl class="detalle-resumen">
+        ${dato('Unidad', `<span class="plate-badge">${escapeHtml(m.placa)}</span>`)}
+        ${dato('Tipo', `<span class="pill ${m.tipo === 'Correctivo' ? 'pill-urgent' : 'pill-info'}">${escapeHtml(m.tipo)}</span>`)}
+        ${dato('Kilometraje', formatSpaceInt(m.km) + ' km')}
+        ${dato('Ingreso al taller', formatDateES(m.fecha))}
+        ${dato('Salida', m.abierto ? 'Sigue en taller' : formatDateES(m.fecha_salida))}
+        ${dato('Días en taller', formatSpaceInt(m.dias_en_taller))}
+      </dl>
+      <div class="detalle-bloque">
+        <span class="field-label">Detalle del trabajo realizado</span>
+        <p class="detalle-texto">${escapeHtml(m.detalle || 'Sin detalle registrado.')}</p>
+      </div>
+      <div class="detalle-bloque">
+        <span class="field-label">Foto</span>
+        ${url
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">
+               <img class="detalle-foto" src="${escapeHtml(url)}" alt="Foto del mantenimiento de ${escapeHtml(m.placa)}">
+             </a>`
+          : `<p class="detalle-texto">${m.foto ? escapeHtml(m.foto) : 'Sin foto.'}</p>`}
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="det-foto">${m.foto ? 'Cambiar la foto' : 'Agregar una foto'}</label>
+        <input class="input" type="file" id="det-foto" accept="${CONFIG.FOTO_TIPOS.join(',')}" />
+        <p class="card-meta">JPG, PNG o WEBP, hasta ${CONFIG.FOTO_MAX_MB} MB.</p>
+      </div>
+      <div class="modal-actions">
+        ${m.foto ? '<button type="button" class="btn btn-outline" data-det-quitar>Quitar foto</button>' : ''}
+        ${m.abierto ? '' : '<button type="button" class="btn btn-outline" data-det-deshacer>Deshacer salida</button>'}
+        <button type="button" class="btn btn-primary" data-det-salida>${m.abierto ? 'Salió del taller' : 'Corregir salida'}</button>
+      </div>
+    `,
+    onMount(close) {
+      const refrescar = () => container.dispatchEvent(new Event('actualizar-vista', { bubbles: true }));
+      const entrada = document.getElementById('det-foto');
+
+      entrada.onchange = async () => {
+        const archivo = entrada.files[0];
+        const error = validarFoto(archivo);
+        if (error) { showToast(error, 'error'); entrada.value = ''; return; }
+        entrada.disabled = true;
+        try {
+          await api.subirFotoMantenimiento(m.id_mantenimiento, archivo);
+        } catch (err) { showToast(err.message, 'error'); entrada.disabled = false; entrada.value = ''; return; }
+        showToast('Foto actualizada.', 'success');
+        close();
+        refrescar();
+      };
+
+      document.querySelector('[data-det-quitar]')?.addEventListener('click', async (e) => {
+        if (!window.confirm('¿Quitar la foto de este mantenimiento?')) return;
+        e.target.disabled = true;
+        try {
+          await api.quitarFotoMantenimiento(m.id_mantenimiento);
+        } catch (err) { showToast(err.message, 'error'); e.target.disabled = false; return; }
+        showToast('Foto quitada.', 'success');
+        close();
+        refrescar();
+      });
+
+      document.querySelector('[data-det-deshacer]')?.addEventListener('click', async (e) => {
+        if (!window.confirm('¿Deshacer la salida y volver a dejar el bus en taller?')) return;
+        e.target.disabled = true;
+        try {
+          await api.deshacerSalida(m.id_mantenimiento);
+        } catch (err) { showToast(err.message, 'error'); e.target.disabled = false; return; }
+        close();
+        refrescar();
+      });
+
+      document.querySelector('[data-det-salida]').addEventListener('click', () => {
+        close();
+        abrirSalida(m, container);
+      });
+    },
+  });
 }
 
 // Solo al faltar el endpoint: calcula las distancias con el último preventivo por fecha.
@@ -86,7 +171,8 @@ export async function renderMantenimiento(container, searchQuery = '', param, { 
             </thead>
             <tbody>
               ${filtered.map((m) => `
-                <tr>
+                <tr class="fila-detalle" tabindex="0" data-detalle="${m.id_mantenimiento}"
+                    title="Doble clic para ver la ficha del mantenimiento">
                   <td>${formatDateES(m.fecha)}</td><td>${m.abierto ? "En taller" : formatDateES(m.fecha_salida)}</td><td>${formatSpaceInt(m.dias_en_taller)}</td>
                   <td><span class="plate-badge">${escapeHtml(m.placa)}</span></td>
                   <td><span class="pill ${m.tipo === 'Correctivo' ? 'pill-urgent' : 'pill-info'}">${escapeHtml(m.tipo)}</span></td>
@@ -105,6 +191,15 @@ export async function renderMantenimiento(container, searchQuery = '', param, { 
         <div class="table-footer"><span>Mostrando ${filtered.length} registros de mantenimiento</span></div>
       </section>
     `;
+
+    // Doble clic en la fila abre su ficha. Enter hace lo mismo, para quien no use el ratón.
+    container.querySelectorAll('[data-detalle]').forEach(fila => {
+      const abrir = () => abrirDetalle(mants.find(m => m.id_mantenimiento === Number(fila.dataset.detalle)), container);
+      fila.ondblclick = (e) => { if (!e.target.closest('button, a')) abrir(); };
+      fila.onkeydown = (e) => {
+        if (e.key === 'Enter' && !e.target.closest('button, a')) { e.preventDefault(); abrir(); }
+      };
+    });
 
     container.querySelectorAll('[data-salida]').forEach(btn => {
       btn.onclick = () => abrirSalida(mants.find(m => m.id_mantenimiento === Number(btn.dataset.salida)), container);

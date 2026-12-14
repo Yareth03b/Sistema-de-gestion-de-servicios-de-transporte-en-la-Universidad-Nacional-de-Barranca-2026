@@ -1,7 +1,7 @@
-import { api } from '../api.js?v=13';
-import { CONFIG } from '../config.js?v=13';
+import { api } from '../api.js?v=14';
+import { CONFIG } from '../config.js?v=14';
 
-import { esBus, rendimientoPeriodo, rendimientoFlota, formatNumber, formatSpaceInt, formatDateES, escapeHtml } from '../utils.js?v=13';
+import { esBus, rendimientoPeriodo, rendimientoFlota, formatNumber, formatSpaceInt, formatDateES, escapeHtml } from '../utils.js?v=14';
 
 export async function renderDashboard(container, navigate) {
   let mantenimientoError = '';
