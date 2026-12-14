@@ -10,10 +10,13 @@ export function validarFoto(archivo) {
   return null;
 }
 
-// `foto` guarda la ruta de una imagen subida (/fotos/...) o un enlace externo de los registros viejos.
+// `foto` puede traer una imagen subida (/fotos/...), un enlace externo, o una referencia suelta de
+// los registros viejos (p. ej. «fotos/mantenimiento/frenos.jpg»), que no apunta a ningún archivo servido.
+// Devuelve null en ese último caso: la tabla muestra el texto tal cual en vez de un enlace roto.
 export function urlFoto(foto) {
   if (!foto) return null;
-  return foto.startsWith('/') ? CONFIG.API_ORIGIN + foto : foto;
+  if (/^https?:\/\//i.test(foto)) return foto;
+  return foto.startsWith('/') ? CONFIG.API_ORIGIN + foto : null;
 }
 
 // Solo al faltar el endpoint: calcula las distancias con el último preventivo por fecha.
@@ -89,7 +92,9 @@ export async function renderMantenimiento(container, searchQuery = '', param, { 
                   <td><span class="pill ${m.tipo === 'Correctivo' ? 'pill-urgent' : 'pill-info'}">${escapeHtml(m.tipo)}</span></td>
                   <td class="num-right">${formatSpaceInt(m.km)} km</td>
                   <td>${escapeHtml(m.detalle || '-')}</td>
-                  <td>${urlFoto(m.foto) ? `<a class="btn-link" href="${escapeHtml(urlFoto(m.foto))}" target="_blank" rel="noopener">Ver foto</a>` : '—'}</td>
+                  <td>${urlFoto(m.foto)
+                    ? `<a class="btn-link" href="${escapeHtml(urlFoto(m.foto))}" target="_blank" rel="noopener">Ver foto</a>`
+                    : escapeHtml(m.foto || '—')}</td>
                   <td><button class="btn-link" data-salida="${m.id_mantenimiento}">${m.abierto ? 'Salió del taller' : 'Corregir salida'}</button>
                     ${m.abierto ? '' : `<button class="btn-link" data-deshacer="${m.id_mantenimiento}">Deshacer salida</button>`}</td>
                 </tr>
