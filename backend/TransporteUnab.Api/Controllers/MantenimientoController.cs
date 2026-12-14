@@ -13,7 +13,16 @@ namespace TransporteUnab.Api.Controllers;
 public class MantenimientoController : ControllerBase
 {
     private readonly TransporteDbContext _db;
-    public MantenimientoController(TransporteDbContext db) => _db = db;
+    private readonly IWebHostEnvironment _env;
+    public MantenimientoController(TransporteDbContext db, IWebHostEnvironment env)
+    {
+        _db = db;
+        _env = env;
+    }
+
+    private static readonly string[] ExtensionesFoto = [".jpg", ".jpeg", ".png", ".webp"];
+    private const long MaxBytesFoto = 2 * 1024 * 1024;
+    private const string PrefijoFotos = "/fotos/";
 
     /// <summary>fecha = ingreso al taller. fecha_salida opcional: null = el bus queda en taller.</summary>
     public record MantenimientoDto(int id_unidad, DateTime fecha, int km, string tipo, string? detalle, string? foto,
@@ -229,6 +238,56 @@ public class MantenimientoController : ControllerBase
         m.fecha_salida = null;
         await _db.SaveChangesAsync();
         return Ok(Respuesta(m, unidad.placa));
+    }
+
+    /// <summary>
+    /// Sube la foto del mantenimiento (multipart, campo «archivo»). Guarda la ruta propia /fotos/&lt;archivo&gt;.
+    /// Si ya había una foto propia se borra del disco; si era una URL externa solo se reemplaza el texto.
+    /// </summary>
+    [HttpPost("{id:int}/foto")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> SubirFoto(int id, IFormFile? archivo)
+    {
+        var m = await Buscar(id);
+        if (archivo is null || archivo.Length == 0) throw new ReglaException("Seleccione una imagen.");
+        var ext = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+        if (!ExtensionesFoto.Contains(ext))
+            throw new ReglaException($"Formato de imagen no válido. Use: {string.Join(", ", ExtensionesFoto)}.");
+        if (archivo.Length > MaxBytesFoto) throw new ReglaException("La imagen no puede pesar más de 2 MB.");
+
+        // El nombre que manda el navegador se ignora: se genera uno propio.
+        var nombre = $"mant-{id}-{DateTime.UtcNow.Ticks}{ext}";
+        var carpeta = CarpetaFotos(_env);
+        Directory.CreateDirectory(carpeta);
+        await using (var destino = System.IO.File.Create(Path.Combine(carpeta, nombre)))
+            await archivo.CopyToAsync(destino);
+
+        BorrarFotoPropia(m.foto);
+        m.foto = PrefijoFotos + nombre;
+        await _db.SaveChangesAsync();
+        return Ok(await RespuestaConPlaca(m));
+    }
+
+    /// <summary>Quita la foto (foto = null) y borra el archivo del disco si era propio.</summary>
+    [HttpDelete("{id:int}/foto")]
+    public async Task<IActionResult> QuitarFoto(int id)
+    {
+        var m = await Buscar(id);
+        BorrarFotoPropia(m.foto);
+        m.foto = null;
+        await _db.SaveChangesAsync();
+        return Ok(await RespuestaConPlaca(m));
+    }
+
+    internal static string CarpetaFotos(IWebHostEnvironment env)
+        => Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "fotos");
+
+    /// <summary>Borra del disco la foto si es propia (/fotos/...); una URL externa no se toca.</summary>
+    private void BorrarFotoPropia(string? foto)
+    {
+        if (foto is null || !foto.StartsWith(PrefijoFotos, StringComparison.Ordinal)) return;
+        var ruta = Path.Combine(CarpetaFotos(_env), Path.GetFileName(foto));
+        if (System.IO.File.Exists(ruta)) System.IO.File.Delete(ruta);
     }
 
     /// <summary>

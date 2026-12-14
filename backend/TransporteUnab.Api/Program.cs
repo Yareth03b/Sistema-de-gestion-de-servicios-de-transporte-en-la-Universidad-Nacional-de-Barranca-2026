@@ -52,6 +52,15 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Sirve /fotos/<archivo>. La carpeta nace en tiempo de ejecución (no está en el repo) y se registra de forma
+// explícita: si wwwroot no existía al arrancar, UseStaticFiles() a secas no serviría nada aunque se cree después.
+var carpetaFotos = TransporteUnab.Api.Controllers.MantenimientoController.CarpetaFotos(app.Environment);
+Directory.CreateDirectory(carpetaFotos);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(carpetaFotos),
+    RequestPath = "/fotos"
+});
 app.UseCors("FrontendPolicy");
 app.UseAuthorization();
 app.MapControllers();
