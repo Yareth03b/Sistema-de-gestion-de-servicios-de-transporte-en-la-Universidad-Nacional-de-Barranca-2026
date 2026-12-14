@@ -59,7 +59,13 @@ jobs:
           local-dir: ./publish/
           server-dir: /wwwroot/
           dangerous-clean-slate: false
-          exclude: ['**/fotos/**']
+          # Lista en bloque, no en línea: una lista YAML en `with:` invalida el workflow.
+          # Al definirlo se reemplazan los valores por defecto, así que se repiten aquí.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/fotos/**
 
       - name: Reactivar IIS (eliminar app_offline.htm)
         if: always()
