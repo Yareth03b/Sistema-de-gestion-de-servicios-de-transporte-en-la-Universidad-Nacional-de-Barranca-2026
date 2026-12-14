@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=12';
-import { limitarTabla, mostrarErrorFormulario, openModal, showToast, escapeHtml } from '../utils.js?v=12';
+import { api } from '../api.js?v=13';
+import { limitarTabla, mostrarErrorFormulario, openModal, showToast, escapeHtml } from '../utils.js?v=13';
 
 export async function renderRutas(container, searchQuery = '') {
   const { rutas } = await api.getRutasYCostos();

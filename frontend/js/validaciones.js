@@ -1,5 +1,5 @@
-import { esBus, formatHora, formatSpaceInt } from './utils.js?v=12';
-import { api } from './api.js?v=12';
+import { esBus, formatHora, formatSpaceInt } from './utils.js?v=13';
+import { api } from './api.js?v=13';
 
 export function falloCampo(campo, message) {
   return Object.assign(new Error(message), { campo });

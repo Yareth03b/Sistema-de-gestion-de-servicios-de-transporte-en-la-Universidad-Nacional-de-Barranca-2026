@@ -1,6 +1,20 @@
-import { CONFIG } from '../config.js?v=12';
-import { api } from '../api.js?v=12';
-import { tablaDatos, mostrarErrorFormulario, esBus, formatDateES, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=12';
+import { CONFIG } from '../config.js?v=13';
+import { api } from '../api.js?v=13';
+import { tablaDatos, mostrarErrorFormulario, esBus, formatDateES, formatSpaceInt, openModal, showToast, escapeHtml } from '../utils.js?v=13';
+
+// Avisa antes de enviar. La API vuelve a validar: es ella la que decide.
+export function validarFoto(archivo) {
+  if (!archivo) return null;
+  if (!CONFIG.FOTO_TIPOS.includes(archivo.type)) return 'La foto debe ser JPG, PNG o WEBP.';
+  if (archivo.size > CONFIG.FOTO_MAX_MB * 1024 * 1024) return `La foto no puede pesar más de ${CONFIG.FOTO_MAX_MB} MB.`;
+  return null;
+}
+
+// `foto` guarda la ruta de una imagen subida (/fotos/...) o un enlace externo de los registros viejos.
+export function urlFoto(foto) {
+  if (!foto) return null;
+  return foto.startsWith('/') ? CONFIG.API_ORIGIN + foto : foto;
+}
 
 // Solo al faltar el endpoint: calcula las distancias con el último preventivo por fecha.
 export function proximosPorKilometraje(unidades, mants) {
@@ -75,7 +89,7 @@ export async function renderMantenimiento(container, searchQuery = '', param, { 
                   <td><span class="pill ${m.tipo === 'Correctivo' ? 'pill-urgent' : 'pill-info'}">${escapeHtml(m.tipo)}</span></td>
                   <td class="num-right">${formatSpaceInt(m.km)} km</td>
                   <td>${escapeHtml(m.detalle || '-')}</td>
-                  <td>${escapeHtml(m.foto || '—')}</td>
+                  <td>${urlFoto(m.foto) ? `<a class="btn-link" href="${escapeHtml(urlFoto(m.foto))}" target="_blank" rel="noopener">Ver foto</a>` : '—'}</td>
                   <td><button class="btn-link" data-salida="${m.id_mantenimiento}">${m.abierto ? 'Salió del taller' : 'Corregir salida'}</button>
                     ${m.abierto ? '' : `<button class="btn-link" data-deshacer="${m.id_mantenimiento}">Deshacer salida</button>`}</td>
                 </tr>
@@ -143,8 +157,9 @@ export async function renderMantenimiento(container, searchQuery = '', param, { 
             <textarea name="detalle" class="textarea" placeholder="Cambio de aceite, filtros, frenos..."></textarea>
           </div>
           <div class="field-group" style="grid-column:1/-1;">
-            <label class="field-label">Enlace de la foto (opcional)</label>
-            <input class="input" type="url" maxlength="260" name="foto" />
+            <label class="field-label" for="mant-foto">Foto (opcional)</label>
+            <input class="input" type="file" id="mant-foto" name="foto" accept="${CONFIG.FOTO_TIPOS.join(',')}" />
+            <p class="card-meta">JPG, PNG o WEBP, hasta ${CONFIG.FOTO_MAX_MB} MB.</p>
           </div>
           <p class="field-error hidden" role="alert"></p>
           <div class="modal-actions" style="grid-column:1/-1;">
@@ -157,20 +172,35 @@ export async function renderMantenimiento(container, searchQuery = '', param, { 
           e.preventDefault();
           const fd = new FormData(e.target);
           const guardar = e.target.querySelector('[type=submit]');
+          const foto = document.getElementById('mant-foto').files[0] || null;
+          const errorFoto = validarFoto(foto);
+          if (errorFoto) return mostrarErrorFormulario(e.target, new Error(errorFoto), 'foto');
           guardar.disabled = true;
+          let creado;
           try {
-            await api.saveMantenimiento({
+            creado = await api.saveMantenimiento({
               id_unidad: Number(fd.get('id_unidad')),
               tipo: fd.get('tipo'),
               fecha: fd.get('fecha'),
               km: Number(fd.get('km')),
               detalle: fd.get('detalle').trim(),
-              foto: fd.get('foto').trim() || null,
+              foto: null,
             });
           } catch (err) {
             mostrarErrorFormulario(e.target, err);
             guardar.disabled = false;
             return;
+          }
+          // El mantenimiento ya quedó guardado: si la foto falla, se avisa pero no se pierde el registro.
+          if (foto) {
+            try {
+              await api.subirFotoMantenimiento(creado.id_mantenimiento, foto);
+            } catch (err) {
+              showToast('Se registró el mantenimiento, pero la foto no se pudo subir: ' + err.message, 'error');
+              close();
+              container.dispatchEvent(new Event('actualizar-vista', { bubbles: true }));
+              return;
+            }
           }
           showToast('Mantenimiento registrado.', 'success');
           close();

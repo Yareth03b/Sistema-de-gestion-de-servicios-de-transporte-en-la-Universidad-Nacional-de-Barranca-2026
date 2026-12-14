@@ -1,5 +1,5 @@
-import { CONFIG } from './config.js?v=12';
-import { showToast } from './utils.js?v=12';
+import { CONFIG } from './config.js?v=13';
+import { showToast } from './utils.js?v=13';
 
 let apiOnline = false;
 
@@ -19,15 +19,16 @@ function setApiStatus(online) {
   }
 }
 
-async function request(path, { signal, ...options } = {}) {
+async function request(path, { signal, timeoutMs, ...options } = {}) {
   const controller = new AbortController();
   const abortar = () => controller.abort();
   if (signal?.aborted) abortar();
   else signal?.addEventListener('abort', abortar, { once: true });
-  const timer = setTimeout(abortar, CONFIG.REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(abortar, timeoutMs ?? CONFIG.REQUEST_TIMEOUT_MS);
   try {
     const res = await fetch(`${CONFIG.API_BASE_URL}${path}`, {
-      headers: options.body ? { 'Content-Type': 'application/json' } : {},
+      // Con FormData el Content-Type lo pone el navegador: lleva el boundary.
+      headers: options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {},
       ...options,
       signal: controller.signal,
     });
@@ -185,6 +186,17 @@ export const api = {
 
   async saveMantenimiento(payload) {
     return request('/mantenimiento', { method: 'POST', body: JSON.stringify(payload) });
+  },
+
+  // La foto va aparte del POST: así también se le puede agregar a un mantenimiento ya registrado.
+  async subirFotoMantenimiento(id, archivo) {
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    return request(`/mantenimiento/${id}/foto`, { method: 'POST', body: datos, timeoutMs: CONFIG.UPLOAD_TIMEOUT_MS });
+  },
+
+  async quitarFotoMantenimiento(id) {
+    return request(`/mantenimiento/${id}/foto`, { method: 'DELETE' });
   },
 
   // --- Conductores ---
